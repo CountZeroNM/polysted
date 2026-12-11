@@ -17,7 +17,29 @@ STED2 の「**4 バイト固定長レコード (`[b0 b1 b2 b3]`)**」による�
 
 ## ダウンロードして試す（Clojure の開発環境は不要）
 
-[Releases](https://github.com/CountZeroNM/polysted/releases) から `polysted-0.1.3.jar`（約 7MB）をダウンロードして、そのまま動かせます。必要なのは **Java 17 以上**だけです（Java 21 で確認しています）。Java が入っていなければ、[Adoptium（Temurin）](https://adoptium.net/ja/) などから入れてください。
+### ダウンロードしてダブルクリック（Java は不要）
+
+[Releases](https://github.com/CountZeroNM/polysted/releases) から、自分の OS のファイルをダウンロードします。Java が入っているので、ほかに何も入れずに使えます（30〜40MB ほど）。
+
+| OS | ファイル | 使い方 |
+|----|----------|--------|
+| Windows (x64) | `polysted-<版>-windows-x64.zip` | 展開して、`polysted` フォルダーの中の `polysted.exe` をダブルクリック |
+| macOS (Apple シリコン) | `polysted-<版>-macos-arm64.dmg` | 開いて、`polysted.app` を「アプリケーション」へドラッグ |
+| Linux (x64) | `polysted-<版>-linux-x64.deb` | `sudo apt install ./polysted-<版>-linux-x64.deb`（Ubuntu 24.04 以降・Debian 13 以降）。メニューか `/opt/polysted/bin/polysted` で起動 |
+| Linux (x64) | `polysted-<版>-linux-x64.tar.gz` | 展開して `polysted/bin/polysted`（上の .deb が入らないディストリビューション向け） |
+
+署名はしていないので、最初に開くときに警告が出ます。
+
+- **Windows**: 「Windows によって PC が保護されました」と出たら、「詳細情報」を押してから「実行」。
+- **macOS**: 「開けません」と出たら、システム設定の「プライバシーとセキュリティ」を開き、下のほうにある「このまま開く」を押します。
+
+- まずは、メニューの「ファイル → サンプル曲を開く」で曲を開き、`p`（か F12）で再生してみてください。
+- MIDI キーボードが無くても、仮想 MIDI キーボード [VMidiKey](https://github.com/CountZeroNM/vmidikey/releases) を一緒に起動すれば、録音を試せます（VMidiKey の受け口は polysted に入っています）。手順は「[レコーディング](#レコーディングctrl-x-recgui-は再生メニューにも原作の-realtime-recording)」へ。
+- 端末で使う（TUI・REPL）ときは、Windows ではコマンドプロンプトで `polysted-console.exe --tui`（か `--repl`）、macOS ではターミナルで `/Applications/polysted.app/Contents/MacOS/polysted --tui`、Linux では `polysted --tui`。
+
+### Java がある人向け（jar）
+
+Intel の Mac など、上の表に無い環境では jar を使います。Releases から `polysted-0.1.3.jar`（約 7MB）をダウンロードします。必要なのは **Java 17 以上**です（Java 21 で確認しています）。Java が入っていなければ、[Adoptium（Temurin）](https://adoptium.net/ja/) などから入れてください。
 
 ```bash
 java -jar polysted-0.1.3.jar                 # ウィンドウ (GUI) が開く。ダブルクリックでも同じ
@@ -26,28 +48,14 @@ java -jar polysted-0.1.3.jar --repl          # REPL。(s/sample! 1) でサンプ
 java -jar polysted-0.1.3.jar --help          # 使い方
 ```
 
-- まずは、メニューの「ファイル → サンプル曲を開く」で曲を開き、`p`（か F12）で再生してみてください。
-- MIDI キーボードが無くても、仮想 MIDI キーボード [VMidiKey](https://github.com/CountZeroNM/vmidikey/releases) の jar を一緒に起動すれば、録音を試せます（VMidiKey の受け口は polysted の jar に入っています）。手順は「[レコーディング](#レコーディングctrl-x-recgui-は再生メニューにも原作の-realtime-recording)」へ。
 - **Windows**: Temurin を入れるときに「.jar の関連付け」を選んでおくと、ダブルクリックで開きます。
 - **macOS**: ダウンロードした jar は「開発元を確認できない」と止められることがあります。Control キーを押しながらクリックして「開く」を選ぶか、ターミナルから `java -jar` で起動してください。
 - **ChromeOS の Linux**: ウィンドウが開かず `Can't connect to X11 window server` と出るときは、`DISPLAY=:0 java -jar polysted-0.1.3.jar` で起動してください。
 - マインクラフト（Java 版）のランチャーに入っている Java は、ランチャーの中だけのもので、パソコン全体からは使えません。MOD のインストールのために Java を入れている人は、そのまま使えます。
 
-自分で jar を作るときは、vmidikey を同じ階層に clone して `bb device` を実行してから、`clojure -T:build uber`（`target/polysted-<版>.jar`）。タグ `v*` を push すると、GitHub Actions が jar と各 OS 向けの版（`.github/scripts/package.sh` の jpackage を各 OS の上で実行）を作って Releases に置きます。
+### 自分でビルドする
 
-### Java を入れずに使う（各 OS 向けの版）
-
-polysted 0.1.3 から、Java を同梱した各 OS 向けの版も同じ Releases に置いています（Java のインストールは不要。そのぶん 30〜40MB ほどになります）。
-
-| OS | ファイル | 使い方 |
-|----|----------|--------|
-| Windows (x64) | `polysted-<版>-windows-x64.zip` | 展開して `polysted/polysted.exe` をダブルクリック。端末で使う（TUI・REPL）ときは、コマンドプロンプトで `polysted-console.exe --tui` か `--repl` |
-| macOS (Apple シリコン) | `polysted-<版>-macos-arm64.dmg` | 開いて `polysted.app` を「アプリケーション」へ |
-| Linux (x64) | `polysted-<版>-linux-x64.deb` | `sudo apt install ./polysted-<版>-linux-x64.deb`（Ubuntu 24.04 以降・Debian 13 以降）。`/opt/polysted/bin/polysted` で起動 |
-| Linux (x64) | `polysted-<版>-linux-x64.tar.gz` | 展開して `polysted/bin/polysted`（上の .deb が入らないディストリビューション向け） |
-
-- 署名はしていません。Windows で「Windows によって PC が保護されました」と出たら「詳細情報 → 実行」。macOS で「開けません」と出たら、システム設定の「プライバシーとセキュリティ」の下にある「このまま開く」を押します。
-- Intel の Mac では、jar の版を使ってください。Linux では `polysted --tui`、macOS では `/Applications/polysted.app/Contents/MacOS/polysted --tui` で端末の版が使えます。
+vmidikey を同じ階層に clone して `bb device` を実行してから、`clojure -T:build uber`（`target/polysted-<版>.jar`）。タグ `v*` を push すると、GitHub Actions が jar と各 OS 向けの版（`.github/scripts/package.sh` の jpackage を各 OS の上で実行）を作って Releases に置きます。
 
 ## 目次
 
@@ -350,7 +358,7 @@ MIDI キーボードなどの入力を、MODE が **Mix**（既存のデータ�
 
 ##### MIDI キーボードが無いとき: 仮想 MIDI キーボード VMidiKey
 
-**配布用の jar で試す（いちばん簡単）**: [polysted](https://github.com/CountZeroNM/polysted/releases) と [VMidiKey](https://github.com/CountZeroNM/vmidikey/releases) の jar を両方ダウンロードし、`java -jar vmidikey-0.1.2.jar` と `java -jar polysted-0.1.3.jar` で両方を起動します。polysted の jar には VMidiKey の受け口が入っているので、録音の画面の MIDI IN に `VMidiKey` が出ます（本物の MIDI キーボードもつないでいるときは、そちらが既定。`I` で切り替え）。あとは下の 3. と同じです。
+**配布用の版で試す（いちばん簡単）**: [polysted](https://github.com/CountZeroNM/polysted/releases) と [VMidiKey](https://github.com/CountZeroNM/vmidikey/releases) を両方ダウンロードして、両方を起動します（各 OS 向けの版ならダブルクリック、jar なら `java -jar vmidikey-0.1.2.jar` と `java -jar polysted-0.1.3.jar`）。polysted には VMidiKey の受け口が入っているので、録音の画面の MIDI IN に `VMidiKey` が出ます（本物の MIDI キーボードもつないでいるときは、そちらが既定。`I` で切り替え）。あとは下の 3. と同じです。
 
 **ソースから使う**:
 
@@ -930,7 +938,7 @@ polysted は Java の内蔵音源（Gervill）で鳴らします。内蔵音源�
 
 - 今の遅れは REPL の `(s/synth-info)` で見られます（`{:latency-ms 40 :tuned? true}`）。
 - 変えるときは、システムプロパティ `polysted.latency` か環境変数 `POLYSTED_LATENCY`（ミリ秒）。例: `java -Dpolysted.latency=60 -jar polysted-0.1.3.jar`。音がとぎれたりプツプツ鳴ったりするときは、60〜80 に上げてください。下限は約 35ms です。
-- 遅れの指定には Java の内部の機能を使うので、jar は manifest の `Add-Exports`、ソースからは `deps.edn` のエイリアス（`:tui` `:gui` `:repl` `:dev` `:check`）が、その許可を付けて起動します。それ以外の起動のしかたでは 120ms のままです。
+- 遅れの指定には Java の内部の機能を使うので、各 OS 向けの版は起動の設定、jar は manifest の `Add-Exports`、ソースからは `deps.edn` のエイリアス（`:tui` `:gui` `:repl` `:dev` `:check`）が、その許可を付けて起動します。それ以外の起動のしかたでは 120ms のままです。
 - OS の音声の出口（ChromeOS の Linux など）の遅れは、これとは別に加わります。
 
 ### Linux 環境で音が出ない / 再生がハングする場合
