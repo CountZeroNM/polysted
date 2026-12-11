@@ -1,4 +1,4 @@
-# 配布用の jar を作り、タグ (v0.1.0 など) を push したら GitHub の Releases に置く。
+# 配布用の jar と、各 OS 向けの配布物 (Java を同梱。package ジョブ) を作り、タグ (v0.1.0 など) を push したら GitHub の Releases に置く。
 # 手動の実行 (Actions の画面の Run workflow) では、Releases には置かず、成果物 (artifact) として残す。
 name: release
 
@@ -52,9 +52,53 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: polysted/target/polysted-*.jar
-      - name: 成果物として残す (手動の実行)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      # 手動の実行では成果物として残す。タグのときも、後の package ジョブに jar を渡すために置く
+      - name: 成果物として残す
         uses: actions/upload-artifact@v4
         with:
           name: polysted-jar
           path: polysted/target/polysted-*.jar
+
+  # 各 OS の上で jpackage を動かし、Java を同梱した配布物を作る (.github/scripts/package.sh)。
+  # Linux は .tar.gz と .deb、Windows は .zip、macOS (Apple シリコン) は .dmg。
+  package:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,  arch: x64 }
+          - { os: windows-latest, arch: x64 }
+          - { os: macos-latest,   arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: polysted-jar
+          path: jar
+      - name: .deb を作る道具 (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot
+      - name: jpackage
+        env:
+          ARCH_LABEL: ${{ matrix.arch }}
+        run: bash .github/scripts/package.sh "$(ls jar/polysted-[0-9]*.jar)" dist
+      - name: Releases に置く
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+      - name: 成果物として残す (手動の実行)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: polysted-${{ runner.os }}-${{ matrix.arch }}
+          path: dist/*

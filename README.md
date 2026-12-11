@@ -33,7 +33,21 @@ java -jar polysted-0.1.2.jar --help          # 使い方
 - **ChromeOS の Linux**: ウィンドウが開かず `Can't connect to X11 window server` と出るときは、`DISPLAY=:0 java -jar polysted-0.1.2.jar` で起動してください。
 - マインクラフト（Java 版）のランチャーに入っている Java は、ランチャーの中だけのもので、パソコン全体からは使えません。MOD のインストールのために Java を入れている人は、そのまま使えます。
 
-自分で jar を作るときは、vmidikey を同じ階層に clone して `bb device` を実行してから、`clojure -T:build uber`（`target/polysted-<版>.jar`）。タグ `v*` を push すると、GitHub Actions が jar を作って Releases に置きます。
+自分で jar を作るときは、vmidikey を同じ階層に clone して `bb device` を実行してから、`clojure -T:build uber`（`target/polysted-<版>.jar`）。タグ `v*` を push すると、GitHub Actions が jar と各 OS 向けの版（`.github/scripts/package.sh` の jpackage を各 OS の上で実行）を作って Releases に置きます。
+
+### Java を入れずに使う（各 OS 向けの版）
+
+次のリリースから、Java を同梱した各 OS 向けの版も同じ Releases に置きます（Java のインストールは不要。そのぶん 30〜40MB ほどになります）。
+
+| OS | ファイル | 使い方 |
+|----|----------|--------|
+| Windows (x64) | `polysted-<版>-windows-x64.zip` | 展開して `polysted/polysted.exe` をダブルクリック。端末で使う（TUI・REPL）ときは、コマンドプロンプトで `polysted-console.exe --tui` か `--repl` |
+| macOS (Apple シリコン) | `polysted-<版>-macos-arm64.dmg` | 開いて `polysted.app` を「アプリケーション」へ |
+| Linux (x64) | `polysted-<版>-linux-x64.deb` | `sudo apt install ./polysted-<版>-linux-x64.deb`（Ubuntu 24.04 以降・Debian 13 以降）。`/opt/polysted/bin/polysted` で起動 |
+| Linux (x64) | `polysted-<版>-linux-x64.tar.gz` | 展開して `polysted/bin/polysted`（上の .deb が入らないディストリビューション向け） |
+
+- 署名はしていません。Windows で「Windows によって PC が保護されました」と出たら「詳細情報 → 実行」。macOS で「開けません」と出たら、システム設定の「プライバシーとセキュリティ」の下にある「このまま開く」を押します。
+- Intel の Mac では、jar の版を使ってください。Linux では `polysted --tui`、macOS では `/Applications/polysted.app/Contents/MacOS/polysted --tui` で端末の版が使えます。
 
 ## 目次
 
@@ -146,7 +160,7 @@ flowchart TD
 | [`dev/user.clj`](dev/user.clj) | REPL の user 名前空間（`clojure -M:repl` / `clojure -M:dev` で自動で読み込まれ、`s` が `polysted.session` の別名に） |
 | [`deps.edn`](deps.edn) / [`repl.bb`](repl.bb) | 起動のエイリアス: `clojure -M:tui [file]`・`-M:gui [file]`・`-M:repl`（rebel-readline）・`-M:dev`・`-M:check`、`bb repl.bb [--plain]` |
 | [`src/polysted/main.clj`](src/polysted/main.clj) | 配布用の jar の起動の入口（`java -jar polysted.jar` で GUI、`--tui` `--repl` `--check` `--version`） |
-| [`build.clj`](build.clj) / [`.github/workflows/release.yml`](.github/workflows/release.yml) | 配布用の jar を作る（`clojure -T:build uber`）/ タグ `v*` を push すると jar を作って Releases に置く |
+| [`build.clj`](build.clj) / [`.github/workflows/release.yml`](.github/workflows/release.yml) / [`.github/scripts/package.sh`](.github/scripts/package.sh) | 配布用の jar を作る（`clojure -T:build uber`）/ タグ `v*` を push すると jar と各 OS 向けの版（Java を同梱、jpackage）を作って Releases に置く |
 | [`src/polysted/check.clj`](src/polysted/check.clj) | 全部の名前空間の簡易チェック（`run-checks`）を順に実行する（`clojure -M:check`、NG があれば終了コード 1） |
 | [`src/polysted/gui.clj`](src/polysted/gui.clj) | GUI 層（Swing。画面とキー操作は TUI と共通、メニュー・ファイル選択・マウス・ウィンドウの大きさに追従） |
 | [`src/polysted/visual.clj`](src/polysted/visual.clj) | コントローラのビジュアルエディットの計算（種類の解釈・点の読み込み・波形・行への書き出し。純粋関数） |
